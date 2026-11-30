@@ -149,3 +149,30 @@ test('public services: tracking by code only, bookings and inquiries from anyone
   await assertFails(updateDoc(doc(as('sec'), 'applications', 'A1'), { status: 'approved' }))
   await assertSucceeds(getDoc(doc(as('sec'), 'students', 'S1')))
 })
+
+test('hardening: counters only move forward, teachers write only their own students, bounded points', async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore()
+    await setDoc(doc(db, 'counters', 'R_2026'), { value: 10 })
+    await setDoc(doc(db, 'counters', 'certificates_2026'), { value: 3 })
+    await setDoc(doc(db, 'pointsBalance', 'S1'), { studentId: 'S1', balance: 100 })
+  })
+  // counters
+  await assertFails(updateDoc(doc(as('acc'), 'counters', 'R_2026'), { value: 1 }))       // rewind
+  await assertSucceeds(updateDoc(doc(as('acc'), 'counters', 'R_2026'), { value: 11 }))
+  await assertFails(updateDoc(doc(as('t1'), 'counters', 'R_2026'), { value: 12 }))       // teacher on receipts
+  await assertSucceeds(updateDoc(doc(as('t1'), 'counters', 'certificates_2026'), { value: 5 })) // a batch of 2 certificates
+  await assertFails(deleteDoc(doc(as('admin'), 'counters', 'R_2026')))
+  // teachers: own students / own name only
+  await assertSucceeds(setDoc(doc(as('t1'), 'hifzProgress', 'S1'), { studentId: 'S1', ranges: [] }))
+  await assertFails(setDoc(doc(as('t2'), 'hifzProgress', 'S1'), { studentId: 'S1', ranges: [] }))
+  await assertSucceeds(setDoc(doc(as('t1'), 'hifzRecords', 'H1'), { studentId: 'S1', teacherId: 'T1' }))
+  await assertFails(setDoc(doc(as('t2'), 'hifzRecords', 'H2'), { studentId: 'S1', teacherId: 'T1' }))
+  await assertFails(setDoc(doc(as('t2'), 'behavior', 'B1'), { studentId: 'S1', teacherId: 'T1', points: 5 }))
+  // points: bounded steps
+  await assertSucceeds(updateDoc(doc(as('t1'), 'pointsBalance', 'S1'), { balance: 110 }))
+  await assertFails(updateDoc(doc(as('t1'), 'pointsBalance', 'S1'), { balance: 99999 }))
+  await assertFails(setDoc(doc(as('t1'), 'pointsLedger', 'L9'), { studentId: 'S1', delta: 5000 }))
+  // public booking size limits
+  await assertFails(setDoc(doc(anon(), 'visits', 'V9'), { kind: 'booking', status: 'requested', name: 'أحمد', note: 'x'.repeat(301) }))
+})

@@ -141,5 +141,14 @@ npx firebase-tools emulators:exec --only firestore --project demo-dar "node --te
 3. انشر الدوال (خطة Blaze): `firebase deploy --only functions` — تشمل `pushNotification` و`dailyParentSummary` (8:30 م بتوقيت القاهرة).
 4. كل مستخدم يفعّلها من الإعدادات ← «إشعارات الجوال على هذا الجهاز».
 
+### اختبارات التشغيل الكاملة (E2E)
+```bash
+npm --prefix web run build:demo
+cd e2e && npm install && npm test        # 6 سيناريوهات: زائر، محفظ، ولي أمر، محاسب، مدير، استقبال
+```
+
+### وثائق
+- `docs/MASTER_PLAN.md` الخطة • `docs/LAUNCH.md` قائمة الإطلاق • `docs/SECURITY.md` مراجعة الأمان • `docs/USER_GUIDE.md` دليل الاستخدام
+
 ## 7) العمل بدون إنترنت
 البيانات تُحفظ على الجهاز. عند انقطاع الاتصال تعمل الشاشات ويُسجَّل الحضور والتسميع، وتُرسل البيانات تلقائيًا عند عودة الاتصال.

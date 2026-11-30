@@ -42,6 +42,9 @@ service cloud.firestore {
 
     function ownsChildRecord() { return isParent()  && resource.data.parentId  == myParentId(); }
     function ownsStudentRecord(){ return isStudent() && resource.data.studentId == myStudentId(); }
+    function teachesStudent(sid) {
+      return isTeacher() && get(/databases/$(database)/documents/students/$(sid)).data.academicInfo.teacherId == myTeacherId();
+    }
     function changesOnly(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
     function isValidParentExcuse() {
       let d = request.resource.data;
@@ -153,23 +156,29 @@ service cloud.firestore {
     }
     match /hifzRecords/{recordId} {
       allow read:   if isStaff() || isTeacher() || ownsChildRecord() || ownsStudentRecord();
-      allow create: if isStaff() || isTeacher();
+      allow create: if isStaff() || (isTeacher() && request.resource.data.teacherId == myTeacherId());
       allow update, delete: if isAdmin();
     }
     match /hifzProgress/{studentId} {
       allow read:  if isStaff() || isTeacher() || ownsChildRecord()
                    || (isStudent() && studentId == myStudentId());
-      allow write: if isStaff() || isTeacher();
+      allow write: if isStaff() || teachesStudent(studentId);
     }
     // Points: append-only ledger + per-student balance (honor board reads balances).
     match /pointsLedger/{entryId} {
       allow read:   if isStaff() || isTeacher() || ownsChildRecord() || ownsStudentRecord();
-      allow create: if (isStaff() || isTeacher()) && request.resource.data.delta is int;
+      allow create: if (isStaff() || isTeacher()) && request.resource.data.delta is int
+                    && request.resource.data.delta >= -500 && request.resource.data.delta <= 500;
       allow update, delete: if false;
     }
     match /pointsBalance/{studentId} {
       allow read:  if signedIn();
-      allow write: if isStaff() || isTeacher();
+      // balances move by ledger-sized steps only (the ledger entry is written in the same batch)
+      allow write: if (isStaff() || isTeacher())
+                   && request.resource.data.studentId == studentId
+                   && request.resource.data.balance is int
+                   && request.resource.data.balance - (resource == null ? 0 : resource.data.get('balance', 0)) >= -1000
+                   && request.resource.data.balance - (resource == null ? 0 : resource.data.get('balance', 0)) <= 1000;
     }
     // Rewards store
     match /rewards/{rewardId} {
@@ -187,7 +196,7 @@ service cloud.firestore {
     }
     match /behavior/{recId} {
       allow read:   if isStaff() || isTeacher() || ownsChildRecord() || ownsStudentRecord();
-      allow create: if isStaff() || isTeacher();
+      allow create: if isStaff() || (isTeacher() && request.resource.data.teacherId == myTeacherId());
       allow update, delete: if isAdmin();
     }
     match /exams/{examId} {
@@ -224,8 +233,15 @@ service cloud.firestore {
       allow update: if isAdmin();
       allow delete: if false;
     }
+    // Serial counters only move forward (a batch may reserve several numbers); finance counters are the accountant's.
     match /counters/{counterId} {
-      allow read, write: if isStaff() || isTeacher() || isAccountant();
+      allow read:   if isStaff() || isTeacher() || isAccountant();
+      allow create: if (isStaff() || isTeacher() || isAccountant()) && request.resource.data.value is int && request.resource.data.value >= 1 && request.resource.data.value <= 400;
+      allow update: if (isStaff() || (isTeacher() && counterId.matches('certificates_.*'))
+                        || (isAccountant() && counterId.matches('(R|E|D)_.*')))
+                    && request.resource.data.value > resource.data.value
+                    && request.resource.data.value <= resource.data.value + 400;
+      allow delete: if false;
     }
     match /competitions/{compId} {
       allow read:  if signedIn();
@@ -300,7 +316,9 @@ service cloud.firestore {
     match /visits/{visitId} {
       allow read:   if isFrontDesk();
       allow create: if (request.resource.data.kind == 'booking' && request.resource.data.status == 'requested'
-                        && request.resource.data.name is string && request.resource.data.name.size() < 100)
+                        && request.resource.data.name is string && request.resource.data.name.size() < 100
+                        && request.resource.data.get('note', '').size() <= 300
+                        && request.resource.data.get('phone', '').size() <= 15)
                     || isFrontDesk();
       allow update: if isFrontDesk();
       allow delete: if isAdmin();
