@@ -7,9 +7,10 @@ import { subscribeNotifications, subscribeAnnouncements, subscribeCirculars } fr
 import { subscribeApplications } from '@/services/admissions'
 import { subscribeExams } from '@/services/academic'
 import { myKey, subscribeConversations } from '@/services/messages'
+import { subscribeInquiries } from '@/services/visitors'
 
 const DataCtx = createContext(null)
-const EMPTY = { conversations: [], students: null, groups: null, teachers: null, notifications: [], announcements: null, circulars: null, applications: null, exams: null }
+const EMPTY = { inquiries: [], conversations: [], students: null, groups: null, teachers: null, notifications: [], announcements: null, circulars: null, applications: null, exams: null }
 
 export function DataProvider({ children }) {
   const { actor } = useAuth()
@@ -29,7 +30,7 @@ export function DataProvider({ children }) {
       subscribeConversations(actor, put('conversations'))
     ]
     if (isStaffRole(actor.role) || actor.role === 'teacher' || actor.role === 'accountant') subs.push(subscribeTeachers(put('teachers')))
-    if (isStaffRole(actor.role)) subs.push(subscribeApplications(put('applications')))
+    if (isStaffRole(actor.role) || actor.role === 'secretary') subs.push(subscribeApplications(put('applications')), subscribeInquiries(put('inquiries')))
     return () => subs.forEach((u) => u && u())
   }, [actor])
 
@@ -45,7 +46,7 @@ export function DataProvider({ children }) {
     const pendingAck = (data.circulars || []).filter((c) => c.requiresAck && !(c.acks || []).includes(actor?.uid)).length
     const pendingApps = (data.applications || []).filter((a) => a.status === 'pending').length
     const unreadMsgs = (data.conversations || []).reduce((n, c) => n + (c.unread?.[actor ? myKey(actor) : ''] || 0), 0)
-    return { ...data, exams, badges: { messages: unreadMsgs, notifications: unread, circulars: isStaffRole(actor?.role) ? 0 : pendingAck, applications: pendingApps } }
+    return { ...data, exams, badges: { inquiries: (data.inquiries || []).filter((q) => q.status === 'open').length, messages: unreadMsgs, notifications: unread, circulars: isStaffRole(actor?.role) ? 0 : pendingAck, applications: pendingApps } }
   }, [data, actor])
 
   return <DataCtx.Provider value={value}>{children}</DataCtx.Provider>

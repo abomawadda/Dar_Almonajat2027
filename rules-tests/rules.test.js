@@ -12,7 +12,8 @@ const users = {
   p1: { role: 'parent', parentId: 'P1' },
   p2: { role: 'parent', parentId: 'P2' },
   s1: { role: 'student', studentId: 'S1' },
-  acc: { role: 'accountant' }
+  acc: { role: 'accountant' },
+  sec: { role: 'secretary' }
 }
 const as = (uid) => env.authenticatedContext(uid).firestore()
 const anon = () => env.unauthenticatedContext().firestore()
@@ -39,6 +40,10 @@ beforeEach(async () => {
     await setDoc(doc(db, 'payments', 'PAY1'), { studentId: 'S1', parentId: 'P1', amount: 200, status: 'valid' })
     await setDoc(doc(db, 'cashEntries', 'C1'), { direction: 'in', amount: 200 })
     await setDoc(doc(db, 'teachers', 'T1'), { name: 'الشيخ', salary: 3000 })
+    await setDoc(doc(db, 'appStatus', 'ABCD2345'), { status: 'pending', phoneLast4: '5678' })
+    await setDoc(doc(db, 'applications', 'A1'), { status: 'pending', trackCode: 'ABCD2345' })
+    await setDoc(doc(db, 'inquiries', 'QWER2345'), { status: 'open', replies: [], phone: '01012345678', message: 'x' })
+    await setDoc(doc(db, 'groups', 'G1'), { name: 'ح1', teacherId: 'T1' })
     await setDoc(doc(db, 'excuses', 'X1'), { studentId: 'S1', parentId: 'P1', teacherId: 'T1', status: 'pending' })
   })
 })
@@ -111,4 +116,36 @@ test('finance: accountant/admin only; parents see their own invoices & receipts;
   await assertFails(updateDoc(doc(as('acc'), 'students', 'S1'), { parentId: 'P2' }))
   await assertSucceeds(updateDoc(doc(as('acc'), 'teachers', 'T1'), { salary: 3500, salaryUpdatedBy: 'acc' }))
   await assertFails(updateDoc(doc(as('acc'), 'teachers', 'T1'), { name: 'x' }))
+})
+
+test('public services: tracking by code only, bookings and inquiries from anyone, front desk manages', async () => {
+  await assertSucceeds(getDoc(doc(anon(), 'appStatus', 'ABCD2345')))
+  await assertFails(getDocs(collection(anon(), 'appStatus')))
+  await assertFails(getDoc(doc(anon(), 'applications', 'A1')))
+  await assertSucceeds(setDoc(doc(anon(), 'appStatus', 'ZXCV2345'), { status: 'pending' }))
+  await assertFails(setDoc(doc(anon(), 'appStatus', 'ZXCV2346'), { status: 'approved' }))
+  await assertFails(updateDoc(doc(anon(), 'appStatus', 'ABCD2345'), { status: 'approved' }))
+  await assertSucceeds(updateDoc(doc(as('sec'), 'appStatus', 'ABCD2345'), { status: 'reviewing' }))
+  // visits
+  await assertSucceeds(setDoc(doc(anon(), 'visits', 'V1'), { kind: 'booking', status: 'requested', name: 'أحمد' }))
+  await assertFails(setDoc(doc(anon(), 'visits', 'V2'), { kind: 'walkin', status: 'inside', name: 'x' }))
+  await assertFails(getDoc(doc(anon(), 'visits', 'V1')))
+  await assertSucceeds(updateDoc(doc(as('sec'), 'visits', 'V1'), { status: 'confirmed' }))
+  await assertFails(updateDoc(doc(as('p1'), 'visits', 'V1'), { status: 'confirmed' }))
+  // inquiries
+  await assertSucceeds(setDoc(doc(anon(), 'inquiries', 'NEW23456'), { status: 'open', replies: [], message: 'استفسار عن المواعيد' }))
+  await assertFails(setDoc(doc(anon(), 'inquiries', 'NEW23457'), { status: 'closed', replies: [], message: 'x' }))
+  await assertSucceeds(getDoc(doc(anon(), 'inquiries', 'QWER2345')))
+  await assertFails(getDocs(collection(anon(), 'inquiries')))
+  await assertSucceeds(getDocs(collection(as('sec'), 'inquiries')))
+  await assertFails(updateDoc(doc(anon(), 'inquiries', 'QWER2345'), { status: 'closed' }))
+  // site & timetable
+  await assertSucceeds(getDoc(doc(anon(), 'publicInfo', 'site')))
+  await assertFails(setDoc(doc(as('sec'), 'publicInfo', 'site'), { name: 'x' }))
+  await assertSucceeds(updateDoc(doc(as('admin'), 'groups', 'G1'), { schedule: { days: ['السبت'] } }))
+  await assertFails(updateDoc(doc(as('t1'), 'groups', 'G1'), { schedule: { days: ['السبت'] } }))
+  // secretary reads applications/students but cannot approve
+  await assertSucceeds(getDoc(doc(as('sec'), 'applications', 'A1')))
+  await assertFails(updateDoc(doc(as('sec'), 'applications', 'A1'), { status: 'approved' }))
+  await assertSucceeds(getDoc(doc(as('sec'), 'students', 'S1')))
 })

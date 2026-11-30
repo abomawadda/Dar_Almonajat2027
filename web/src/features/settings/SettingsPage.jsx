@@ -1,7 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useAuth } from '@/context/AuthProvider'
 import { Page } from '@/components/layout/AppShell'
-import { Avatar, Button, Card, Icon, ListItem, Section, ToggleRow } from '@/components/ui'
+import { Avatar, Button, Card, Field, Icon, Input, ListItem, Section, Textarea, ToggleRow } from '@/components/ui'
+import { useAction } from '@/hooks/useAction'
+import { getPublicSite, savePublicSite } from '@/services/site'
 import { disablePush, enablePush, pushAvailability, pushEnabledHere } from '@/lib/push'
 import { useToast } from '@/components/ui/Toast'
 import { db, firebaseConfig } from '@/lib/backend'
@@ -50,6 +52,7 @@ export default function SettingsPage() {
             checked={push} disabled={!pushState.ok} onChange={togglePush} />
         </Card>
       </Section>
+      {actor.role === 'admin' && <PublicSiteEditor actor={actor} />}
       <Section title="قاعدة البيانات">
         <Card className="p-4">
           <div className="flex items-center gap-2 text-sm font-bold">
@@ -61,5 +64,38 @@ export default function SettingsPage() {
       </Section>
       <p className="text-center text-[11px] text-ink-muted mt-6">دار المناجاة لتحفيظ القرآن الكريم • الإصدار 5.0</p>
     </Page>
+  )
+}
+
+function PublicSiteEditor({ actor }) {
+  const [site, setSite] = useState(null)
+  useEffect(() => { getPublicSite().then(setSite).catch(() => {}) }, [])
+  const [save, busy] = useAction(() => savePublicSite(site, actor), { success: 'حُفظت صفحة الدار العامة' })
+  if (!site) return null
+  const set = (k) => (e) => setSite({ ...site, [k]: e.target.value })
+  const prog = (i, k, v) => setSite({ ...site, programs: site.programs.map((p, j) => (j === i ? { ...p, [k]: v } : p)) })
+  return (
+    <Section title="صفحة الدار العامة (للزوار)" action={<a href="/welcome" target="_blank" rel="noreferrer" className="text-xs font-bold text-info">معاينة</a>}>
+      <Card className="p-4">
+        <Field label="اسم الدار"><Input value={site.name} onChange={set('name')} /></Field>
+        <Field label="الشعار"><Input value={site.tagline} onChange={set('tagline')} /></Field>
+        <Field label="نبذة"><Textarea rows={4} value={site.about} onChange={set('about')} /></Field>
+        <div className="text-xs font-bold text-ink-soft mb-1">البرامج والمواعيد</div>
+        {site.programs.map((p, i) => (
+          <div key={i} className="grid grid-cols-2 gap-2 mb-2">
+            <Input placeholder="البرنامج" value={p.name} onChange={(e) => prog(i, 'name', e.target.value)} />
+            <Input placeholder="الموعد" value={p.time} onChange={(e) => prog(i, 'time', e.target.value)} />
+          </div>
+        ))}
+        <Button size="xs" variant="secondary" onClick={() => setSite({ ...site, programs: [...site.programs, { name: '', time: '' }] })}>إضافة برنامج</Button>
+        <Field label="العنوان"><Input value={site.address} onChange={set('address')} /></Field>
+        <div className="grid grid-cols-2 gap-2">
+          <Field label="الهاتف"><Input dir="ltr" value={site.phone} onChange={set('phone')} /></Field>
+          <Field label="واتساب"><Input dir="ltr" value={site.whatsapp} onChange={set('whatsapp')} /></Field>
+        </div>
+        <Field label="مواعيد العمل"><Input value={site.hours} onChange={set('hours')} /></Field>
+        <Button block busy={busy} onClick={save}>حفظ</Button>
+      </Card>
+    </Section>
   )
 }

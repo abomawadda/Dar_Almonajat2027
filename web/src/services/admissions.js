@@ -1,6 +1,7 @@
 // Admissions workflow: public request → review → interview → decision.
 // Approval creates the student, links teacher/group and parent, initialises progress,
 // creates the first fee and notifies — atomically (one batch, or one Cloud Function).
+import { newVerifyCode } from './certificates'
 import { db, USE_FUNCTIONS, callFunction, createLoginAccount } from '@/lib/backend'
 import { op } from '@/lib/db/ops'
 import { COL } from '@/config/constants'
@@ -31,7 +32,28 @@ export function submitApplication(f, actor = null) {
     preferences: { periods: f.periods || [], days: f.days || [], notes: f.notes || '' }
   }
   if (actor) doc.createdBy = actor.uid
-  return db().add(COL.APPLICATIONS, doc)
+  // Public tracking: a short code + a mirror doc with the status only (applications stay private).
+  const trackCode = newVerifyCode(8)
+  doc.trackCode = trackCode
+  const b = db().batch()
+  const id = b.add(COL.APPLICATIONS, doc)
+  b.set(COL.APP_STATUS, trackCode, { status: 'pending', firstName: doc.personalInfo.fullName.split(' ')[0], phoneLast4: doc.guardianInfo.phone.replace(/\D/g, '').slice(-4), submittedAt: op.now(), updatedAt: op.now() })
+  return b.commit().then(() => ({ id, trackCode }))
+}
+
+/** Keep the public status mirror in step (no-op for old applications without a code). */
+async function mirror(appId, status, publicNote = '') {
+  const app = await db().get(COL.APPLICATIONS, appId)
+  if (app?.trackCode) await db().set(COL.APP_STATUS, app.trackCode, { status, note: publicNote, updatedAt: op.now() }, { merge: true })
+}
+
+/** Public lookup: code + last 4 digits of the guardian's phone. */
+export async function trackApplication(code, phoneLast4) {
+  const c = String(code || '').trim().toUpperCase()
+  if (!/^[A-Z0-9]{8}$/.test(c)) throw new Error('رقم المتابعة 8 حروف/أرقام')
+  const s = await db().get(COL.APP_STATUS, c)
+  if (!s || s.phoneLast4 !== String(phoneLast4 || '').trim()) throw new Error('لا يوجد طلب بهذه البيانات')
+  return s
 }
 
 export const subscribeApplications = (cb) =>
@@ -39,25 +61,26 @@ export const subscribeApplications = (cb) =>
 
 export const startReview = (appId, actor) =>
   db().update(COL.APPLICATIONS, appId, { status: 'reviewing', reviewedBy: actor.uid, reviewedAt: op.now(), decisionData: {} })
+    .then(() => mirror(appId, 'reviewing'))
 
 export const scheduleInterview = (appId, at, note, actor) =>
   db().update(COL.APPLICATIONS, appId, {
     status: 'interview_scheduled', reviewedBy: actor.uid,
     'interviewData.scheduledAt': new Date(at).toISOString(), 'interviewData.note': note || ''
-  })
+  }).then(() => mirror(appId, 'interview_scheduled', `موعد المقابلة: ${new Date(at).toLocaleString('ar-EG', { dateStyle: 'medium', timeStyle: 'short' })}`))
 
 export const defer = (appId, { reason, reviewAt, note }, actor) =>
   db().update(COL.APPLICATIONS, appId, {
     status: 'waitlisted', reviewedBy: actor.uid, reviewedAt: op.now(),
     decisionData: { decision: 'deferred', reason, reviewAt: reviewAt || '', note: note || '', decisionBy: actor.uid, decisionByName: actor.name, decisionAt: op.now() }
-  })
+  }).then(() => mirror(appId, 'waitlisted', reason || ''))
 
 export function reject(appId, { reason, note }, actor) {
   if (!reason) return Promise.reject(new Error('سبب الرفض مطلوب'))
   return db().update(COL.APPLICATIONS, appId, {
     status: 'rejected', reviewedBy: actor.uid, reviewedAt: op.now(),
     decisionData: { decision: 'rejected', decisionReason: reason + (note ? ' — ' + note : ''), decisionBy: actor.uid, decisionByName: actor.name, decisionAt: op.now() }
-  })
+  }).then(() => mirror(appId, 'rejected', reason))
 }
 
 /** Everything the approval sheet needs, including a suggested group. */
@@ -122,8 +145,15 @@ export async function approve(app, opts, actor, ctx) {
     }
   })
   if (opts.createFee && fee > 0) {
-    b.add(COL.PAYMENTS, { studentId: sid, studentName: p.fullName, parentId, month: monthKey(), amount: fee, status: 'pending', dueDate: todayKey(addDays(7)), createdAt: op.now() })
+    // first month's invoice (finance module); payments are recorded against it with a receipt
+    const period = monthKey()
+    b.set(COL.INVOICES, `${period}_${sid}`, {
+      period, studentId: sid, studentName: p.fullName, parentId, groupId: group.id, groupName: group.name,
+      planId: '', planName: 'رسوم الالتحاق — الشهر الأول', gross: fee, discount: 0, discountReason: '', amount: fee, paid: 0,
+      status: 'due', dueDate: todayKey(addDays(7)), createdBy: actor.uid, createdAt: op.now()
+    })
   }
+  if (app.trackCode) b.set(COL.APP_STATUS, app.trackCode, { status: 'approved', note: `مقبول في ${group.name}`, updatedAt: op.now() }, { merge: true })
   if (opts.notify) {
     b.add(COL.NOTIFICATIONS, { userId: parentId, type: 'admission', title: `تم قبول ${p.fullName}`, body: `انضم إلى ${group.name} مع ${group.teacherName}`, isRead: false, createdAt: op.now() })
     b.add(COL.NOTIFICATIONS, { userId: group.teacherId, type: 'admission', title: 'طالب جديد في حلقتك', body: `${p.fullName} انضم إلى ${group.name}`, isRead: false, createdAt: op.now() })

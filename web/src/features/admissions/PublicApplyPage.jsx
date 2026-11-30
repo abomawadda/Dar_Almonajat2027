@@ -32,7 +32,7 @@ export default function PublicApplyPage() {
     if (Object.keys(stepErr).length) return
     if (step < STEPS.length - 1) { setStep(step + 1); window.scrollTo(0, 0); return }
     setBusy(true)
-    try { setRefNo(await submitApplication(f, actor)) } catch (e) { toast(errorMessage(e), 'error') } finally { setBusy(false) }
+    try { setRefNo((await submitApplication(f, actor)).trackCode) } catch (e) { toast(errorMessage(e), 'error') } finally { setBusy(false) }
   }
 
   if (refNo) {
@@ -43,11 +43,11 @@ export default function PublicApplyPage() {
           <div className="text-xl font-extrabold mb-2">تم إرسال الطلب</div>
           <p className="text-sm text-ink-soft leading-7">ستراجع إدارة الدار الطلب وتتواصل مع ولي الأمر على رقم <b dir="ltr">{f.phone}</b>.</p>
           <div className="mt-5 p-4 rounded-2xl border-2 border-dashed border-gold-400/40 bg-gold-50">
-            <div className="text-xs text-ink-muted">رقم الطلب</div>
-            <div className="text-2xl font-extrabold tracking-widest text-gold-600 font-mono my-1" dir="ltr">{refNo.slice(-8).toUpperCase()}</div>
-            <div className="text-[11px] text-ink-muted">احتفظ به للمتابعة مع الإدارة</div>
+            <div className="text-xs text-ink-muted">رقم المتابعة</div>
+            <div className="text-2xl font-extrabold tracking-widest text-gold-600 font-mono my-1" dir="ltr">{refNo}</div>
+            <div className="text-[11px] text-ink-muted">احتفظ به — تابع حالة الطلب في أي وقت من <Link to={`/track?code=${refNo}`} className="text-info font-bold">صفحة المتابعة</Link></div>
           </div>
-          <Button variant="outline" block className="mt-5" onClick={() => nav(actor ? '/applications' : '/login')}>{actor ? 'العودة إلى الطلبات' : 'العودة للرئيسية'}</Button>
+          <Button variant="outline" block className="mt-5" onClick={() => nav(actor ? '/applications' : '/welcome')}>{actor ? 'العودة إلى الطلبات' : 'العودة للرئيسية'}</Button>
         </Card>
       </Shell>
     )

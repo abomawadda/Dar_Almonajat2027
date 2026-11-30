@@ -43,6 +43,8 @@ import ICalendarAddBold from '~icons/solar/calendar-add-bold'
 import IQrCodeBold from '~icons/solar/qr-code-bold'
 import IGiftBold from '~icons/solar/gift-bold'
 import IRefreshBold from '~icons/solar/refresh-bold'
+import IMapPointBold from '~icons/solar/map-point-bold'
+import IDoorBold from '~icons/solar/login-3-bold'
 import IUserPlusRoundedBold from '~icons/solar/user-plus-rounded-bold'
 import IBook2Bold from '~icons/solar/book-2-bold'
 import IShieldCheckBold from '~icons/solar/shield-check-bold'
@@ -108,6 +110,8 @@ export const ICONS = {
   'qr-code-bold': IQrCodeBold,
   'gift-bold': IGiftBold,
   'refresh-bold': IRefreshBold,
+  'map-point-bold': IMapPointBold,
+  'door-bold': IDoorBold,
   'user-plus-rounded-bold': IUserPlusRoundedBold,
   'book-2-bold': IBook2Bold,
   'shield-check-bold': IShieldCheckBold,

@@ -88,8 +88,15 @@ export async function approveApplication(deps, input, callerUid) {
         }
       })
       if (input.createFee && fee > 0) {
-        tx.set(col('payments'), { studentId, studentName: p.fullName, parentId, month: monthKey(), amount: fee, status: 'pending', dueDate: dayKey(new Date(Date.now() + 7 * 864e5)), createdAt: now })
+        // first month's invoice in the finance module; payments are recorded against it with a receipt
+        const period = monthKey()
+        tx.set(col('invoices', `${period}_${studentId}`), {
+          period, studentId, studentName: p.fullName, parentId, groupId: group.id, groupName: group.name,
+          planId: '', planName: 'رسوم الالتحاق — الشهر الأول', gross: fee, discount: 0, discountReason: '', amount: fee, paid: 0,
+          status: 'due', dueDate: dayKey(new Date(Date.now() + 7 * 864e5)), createdBy: callerUid, createdAt: now
+        })
       }
+      if (app.trackCode) tx.set(col('appStatus', app.trackCode), { status: 'approved', note: `مقبول في ${group.name}`, updatedAt: now }, { merge: true })
       if (input.notify) {
         tx.set(col('notifications'), { userId: parentId, type: 'admission', title: `تم قبول ${p.fullName}`, body: `انضم إلى ${group.name} مع ${group.teacherName}`, isRead: false, createdAt: now })
         tx.set(col('notifications'), { userId: group.teacherId, type: 'admission', title: 'طالب جديد في حلقتك', body: `${p.fullName} انضم إلى ${group.name}`, isRead: false, createdAt: now })
