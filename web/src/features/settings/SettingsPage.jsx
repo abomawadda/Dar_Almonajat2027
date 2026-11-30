@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useAuth } from '@/context/AuthProvider'
 import { Page } from '@/components/layout/AppShell'
 import { Avatar, Button, Card, Field, Icon, Input, ListItem, Section, Textarea, ToggleRow } from '@/components/ui'
@@ -12,6 +13,7 @@ import { errorMessage } from '@/lib/format'
 
 export default function SettingsPage() {
   const { actor, signOut, mode, resetPassword } = useAuth()
+  const nav = useNavigate()
   const toast = useToast()
   const [busy, setBusy] = useState(false)
   const [push, setPush] = useState(pushEnabledHere())
@@ -43,6 +45,7 @@ export default function SettingsPage() {
       <Section title="الحساب">
         <Card className="px-4">
           {mode === 'live' && actor.email && <ListItem onClick={changePassword} leading={<Icon name="key-minimalistic-bold" className="text-xl text-gold-500" />} title="تغيير كلمة المرور" subtitle="يُرسل رابط إلى بريدك" />}
+          <ListItem onClick={() => nav('/help')} leading={<Icon name="book-2-bold" className="text-xl text-info" />} title="دليل الاستخدام" subtitle="خطوات العمل اليومية لدورك" />
           <ListItem onClick={signOut} leading={<Icon name="logout-2-bold" className="text-xl text-bad" />} title={<span className="text-bad">تسجيل الخروج</span>} />
         </Card>
       </Section>

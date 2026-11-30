@@ -41,6 +41,7 @@ const Competitions = lazy(() => import('@/features/recognition/CompetitionsPage'
 const HonorBoard = lazy(() => import('@/features/recognition/HonorBoardPage'))
 const Rewards = lazy(() => import('@/features/recognition/RewardsPage'))
 const Settings = lazy(() => import('@/features/settings/SettingsPage'))
+const Help = lazy(() => import('@/features/settings/HelpPage'))
 const Finance = lazy(() => import('@/features/finance/FinancePage'))
 const Reports = lazy(() => import('@/features/reports/ReportsPage'))
 const StudentReport = lazy(() => import('@/features/reports/StudentReportPage'))
@@ -109,6 +110,7 @@ export default function App() {
           <Route path="/student-report/:id" element={<StudentReport />} />
           <Route path="/payments" element={<Guard><Payments /></Guard>} />
           <Route path="/settings" element={<Settings />} />
+          <Route path="/help" element={<Help />} />
           <Route path="*" element={<Guard><ComingSoon /></Guard>} />
         </Route>
       </Routes>
