@@ -16,14 +16,16 @@ const SHORTCUTS = {
   teacher: ['record', 'attendance', 'behavior', 'exams', 'staff', 'circulars', 'announcements', 'certificates'],
   student: ['exams', 'certificates', 'attendance', 'behavior', 'competitions', 'announcements', 'honor', 'hifzmap'],
   parent:  ['behavior', 'attendance', 'exams', 'certificates', 'announcements', 'circulars', 'payments', 'competitions'],
-  accountant: ['finance', 'students', 'announcements', 'circulars', 'notifications', 'settings']
+  accountant: ['finance', 'students', 'reports', 'announcements', 'circulars', 'notifications', 'settings'],
+  secretary: ['visitors', 'applications', 'students', 'schedule', 'announcements', 'circulars', 'notifications', 'settings']
 }
 const VERSES = {
   staff: ['إِنَّا نَحْنُ نَزَّلْنَا الذِّكْرَ وَإِنَّا لَهُ لَحَافِظُونَ', 'الحجر ٩'],
   teacher: ['وَلَقَدْ يَسَّرْنَا الْقُرْآنَ لِلذِّكْرِ فَهَلْ مِن مُّدَّكِرٍ', 'القمر ١٧'],
   student: ['وَرَتِّلِ الْقُرْآنَ تَرْتِيلًا', 'المزمل ٤'],
   parent: ['وَقُل رَّبِّ زِدْنِي عِلْمًا', 'طه ١١٤'],
-  accountant: ['وَأَوْفُوا الْكَيْلَ وَالْمِيزَانَ بِالْقِسْطِ', 'الأنعام ١٥٢']
+  accountant: ['وَأَوْفُوا الْكَيْلَ وَالْمِيزَانَ بِالْقِسْطِ', 'الأنعام ١٥٢'],
+  secretary: ['وَقُولُوا لِلنَّاسِ حُسْنًا', 'البقرة ٨٣']
 }
 
 export default function DashboardPage() {

@@ -7,7 +7,7 @@ import { Button, Field, Icon, Input, cx } from '@/components/ui'
 import { useToast } from '@/components/ui/Toast'
 import { errorMessage } from '@/lib/format'
 
-const DEMO_ROLES = [['admin', 'shield-user-bold'], ['supervisor', 'shield-check-bold'], ['accountant', 'wallet-money-bold'], ['teacher', 'user-speak-bold'], ['parent', 'users-group-rounded-bold'], ['student', 'book-2-bold']]
+const DEMO_ROLES = [['admin', 'shield-user-bold'], ['supervisor', 'shield-check-bold'], ['accountant', 'wallet-money-bold'], ['secretary', 'users-group-rounded-bold'], ['teacher', 'user-speak-bold'], ['parent', 'users-group-rounded-bold'], ['student', 'book-2-bold']]
 
 export default function LoginPage() {
   const { actor, mode, signIn, signInDemo, resetPassword } = useAuth()
@@ -77,6 +77,7 @@ export default function LoginPage() {
         </form>
 
         <p className="text-center text-sm text-ink-muted mt-6">ليس لديك حساب؟ <Link to="/apply" className="font-bold text-gold-500">تقديم طلب التحاق</Link></p>
+        <p className="text-center text-xs mt-3"><Link to="/welcome" className="font-bold text-info">صفحة الدار للزوار ←</Link></p>
       </div>
     </div>
   )

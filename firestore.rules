@@ -30,6 +30,8 @@ service cloud.firestore {
     function isParent()     { return role() == 'parent'; }
     function isAccountant() { return role() == 'accountant'; }
     function isFinance()    { return isAdmin() || isAccountant(); }
+    function isSecretary()  { return role() == 'secretary'; }
+    function isFrontDesk()  { return isStaff() || isSecretary(); }
 
     // A teacher/parent/student account may point at its record via teacherId/parentId/studentId;
     // otherwise the record id is the auth uid.
@@ -76,15 +78,15 @@ service cloud.firestore {
                     && request.resource.data.personalInfo.fullName.size() < 120
                     && request.resource.data.guardianInfo.phone is string
                     && !('decisionData' in request.resource.data);
-      allow read:   if isStaff();
+      allow read:   if isFrontDesk();
       allow update: if isAdmin()
-                    || (isSupervisor() && request.resource.data.status in ['pending', 'reviewing', 'interview_scheduled']);
+                    || ((isSupervisor() || isSecretary()) && request.resource.data.status in ['pending', 'reviewing', 'interview_scheduled']);
       allow delete: if isAdmin();
     }
 
     // ── People & structure ──────────────────────────────────────────────────
     match /students/{studentId} {
-      allow read:   if isStaff() || isTeacher() || isAccountant() || ownsChildRecord()
+      allow read:   if isStaff() || isTeacher() || isAccountant() || isSecretary() || ownsChildRecord()
                     || (isStudent() && studentId == myStudentId());
       allow create, delete: if isAdmin();
       // the accountant sets the billing profile (plan + discount) only
@@ -107,6 +109,8 @@ service cloud.firestore {
       allow update: if isAccountant() && changesOnly(['salary', 'salaryUpdatedBy']);
     }
     match /groups/{groupId} {
+      // supervisors maintain the weekly timetable
+      allow update: if isSupervisor() && changesOnly(['schedule']);
       allow read:  if signedIn();
       allow write: if isAdmin();
     }
@@ -246,6 +250,8 @@ service cloud.firestore {
     match /notifications/{notifId} {
       allow read:   if hasProfile() && (resource.data.userId in linkedIds() || (isStaff() && resource.data.userId == 'staff'));
       allow create: if isStaff() || isTeacher()
+                    || (isSecretary() && request.resource.data.type == 'inquiry')
+                    || (signedIn() && request.resource.data.type == 'inquiry' && request.resource.data.userId == 'staff' && request.resource.data.isRead == false)
                     || (isAccountant() && request.resource.data.type in ['invoice', 'payment', 'payroll'])
                     || (isParent() && request.resource.data.type == 'excuse' && request.resource.data.isRead == false)
                     || (isParent() && request.resource.data.type == 'message' && request.resource.data.isRead == false)
@@ -283,6 +289,38 @@ service cloud.firestore {
 
     // ── Finance & settings ──────────────────────────────────────────────────
     // ── Finance: append-only money movements; corrections are voids with a reversing cash entry ──
+    // ── Visitors & public services ─────────────────────────────────────────
+    // Application tracking mirror: status only, fetched by its random code (no listing).
+    match /appStatus/{code} {
+      allow get:    if true;
+      allow list:   if false;
+      allow create: if request.resource.data.status == 'pending' && code.size() == 8;
+      allow update: if isFrontDesk();
+    }
+    match /visits/{visitId} {
+      allow read:   if isFrontDesk();
+      allow create: if (request.resource.data.kind == 'booking' && request.resource.data.status == 'requested'
+                        && request.resource.data.name is string && request.resource.data.name.size() < 100)
+                    || isFrontDesk();
+      allow update: if isFrontDesk();
+      allow delete: if isAdmin();
+    }
+    match /inquiries/{ref} {
+      allow get:    if true;  // the random reference code is the key; the sender follows up with it
+      allow list:   if isFrontDesk();
+      allow create: if request.resource.data.status == 'open' && request.resource.data.replies.size() == 0
+                    && request.resource.data.message is string && request.resource.data.message.size() <= 1500;
+      allow update: if isFrontDesk();
+      allow delete: if isAdmin();
+    }
+    match /events/{eventId} {
+      allow read:  if signedIn();
+      allow write: if isStaff();
+    }
+    match /publicInfo/{docId} {
+      allow read:  if true;
+      allow write: if isAdmin();
+    }
     match /feePlans/{planId} {
       allow read:  if signedIn();
       allow write: if isFinance();

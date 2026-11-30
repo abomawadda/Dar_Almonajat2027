@@ -25,6 +25,12 @@ const Behavior = lazy(() => import('@/features/behavior/BehaviorPage'))
 const Exams = lazy(() => import('@/features/exams/ExamsPage'))
 const NewExam = lazy(() => import('@/features/exams/NewExamPage'))
 const ExamDetail = lazy(() => import('@/features/exams/ExamDetailPage'))
+const Welcome = lazy(() => import('@/features/public/WelcomePage'))
+const VisitBooking = lazy(() => import('@/features/public/VisitPage'))
+const Contact = lazy(() => import('@/features/public/ContactPage'))
+const Track = lazy(() => import('@/features/public/TrackPage'))
+const Visitors = lazy(() => import('@/features/visitors/VisitorsPage'))
+const Schedule = lazy(() => import('@/features/schedule/SchedulePage'))
 const VerifyCertificate = lazy(() => import('@/features/recognition/VerifyCertificatePage'))
 const Announcements = lazy(() => import('@/features/comms/AnnouncementsPage'))
 const Circulars = lazy(() => import('@/features/comms/CircularsPage'))
@@ -56,7 +62,7 @@ function Private() {
   const { actor, ready } = useAuth()
   const loc = useLocation()
   if (!ready) return <Loading />
-  if (!actor) return <Navigate to="/login" replace state={{ from: loc.pathname }} />
+  if (!actor) return <Navigate to={loc.pathname === '/' ? '/welcome' : '/login'} replace state={{ from: loc.pathname }} />
   return <DataProvider><AppShell /></DataProvider>
 }
 
@@ -66,6 +72,10 @@ export default function App() {
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/apply" element={<PublicApply />} />
+        <Route path="/welcome" element={<Welcome />} />
+        <Route path="/visit" element={<VisitBooking />} />
+        <Route path="/contact" element={<Contact />} />
+        <Route path="/track" element={<Track />} />
         <Route path="/verify" element={<VerifyCertificate />} />
         <Route path="/verify/:code" element={<VerifyCertificate />} />
         <Route element={<Private />}>
@@ -94,6 +104,8 @@ export default function App() {
           <Route path="/competitions" element={<Guard><Competitions /></Guard>} />
           <Route path="/finance" element={<Guard><Finance /></Guard>} />
           <Route path="/reports" element={<Guard><Reports /></Guard>} />
+          <Route path="/visitors" element={<Guard><Visitors /></Guard>} />
+          <Route path="/schedule" element={<Guard><Schedule /></Guard>} />
           <Route path="/student-report/:id" element={<StudentReport />} />
           <Route path="/payments" element={<Guard><Payments /></Guard>} />
           <Route path="/settings" element={<Settings />} />

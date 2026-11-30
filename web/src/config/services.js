@@ -14,12 +14,13 @@ export const SERVICE_GROUPS = [
 ]
 
 export const SERVICES = [
-  { id: 'applications', path: '/applications',     label: 'طلبات الالتحاق', icon: 'clipboard-list-bold',          tone: 'warn',   group: 'admission',  roles: STAFF, badge: 'applications' },
-  { id: 'students',     path: '/students',         label: 'الطلبة',          icon: 'users-group-rounded-bold',     tone: 'info',   group: 'admission',  roles: ['admin', 'supervisor', 'teacher', 'accountant'] },
+  { id: 'applications', path: '/applications',     label: 'طلبات الالتحاق', icon: 'clipboard-list-bold',          tone: 'warn',   group: 'admission',  roles: [...STAFF, 'secretary'], badge: 'applications' },
+  { id: 'visitors',     path: '/visitors',         label: 'الاستقبال والزوار', icon: 'users-group-rounded-bold',   tone: 'ok',     group: 'admission',  roles: [...STAFF, 'secretary'], badge: 'inquiries' },
+  { id: 'students',     path: '/students',         label: 'الطلبة',          icon: 'users-group-rounded-bold',     tone: 'info',   group: 'admission',  roles: ['admin', 'supervisor', 'teacher', 'accountant', 'secretary'] },
   { id: 'record',       path: '/hifz/record',      label: 'تسجيل تسميع',     icon: 'microphone-3-bold',            tone: 'gold',   group: 'learning',   roles: ['admin', 'supervisor', 'teacher'] },
   { id: 'exams',        path: '/exams',            label: 'الامتحانات',      icon: 'document-add-bold',            tone: 'info',   group: 'learning',   roles: ALL },
   { id: 'hifzmap',      path: '/hifz-map',         label: 'خريطة الحفظ',     icon: 'map-bold',                     tone: 'gold',   group: 'learning',   roles: ALL },
-  { id: 'schedule',     path: '/schedule',         label: 'الجدول',          icon: 'calendar-bold',                tone: 'info',   group: 'learning',   roles: ALL, ready: false },
+  { id: 'schedule',     path: '/schedule',         label: 'الجدول والفعاليات', icon: 'calendar-bold',              tone: 'info',   group: 'learning',   roles: ALL },
   { id: 'attendance',   path: '/attendance',       label: 'حضور الطلبة',     icon: 'checklist-minimalistic-bold',  tone: 'ok',     group: 'discipline', roles: ALL },
   { id: 'staff',        path: '/staff-attendance', label: 'حضور العاملين',   icon: 'user-check-rounded-bold',      tone: 'ok',     group: 'discipline', roles: ['admin', 'supervisor', 'teacher'] },
   { id: 'behavior',     path: '/behavior',         label: 'السلوك',          icon: 'star-bold',                    tone: 'ok',     group: 'discipline', roles: ALL },
@@ -46,6 +47,7 @@ export const BOTTOM_NAV = {
   supervisor: [['/dashboard', 'الرئيسية', 'home-smile-bold-duotone'], ['/students', 'الطلبة', 'users-group-rounded-bold'], ['/attendance', 'الحضور', 'checklist-minimalistic-bold'], ['/services', 'الخدمات', 'widget-5-bold']],
   teacher:    [['/dashboard', 'الرئيسية', 'home-smile-bold-duotone'], ['/students', 'طلابي', 'users-group-rounded-bold'], ['/attendance', 'الحضور', 'checklist-minimalistic-bold'], ['/services', 'الخدمات', 'widget-5-bold']],
   student:    [['/dashboard', 'الرئيسية', 'home-smile-bold-duotone'], ['/exams', 'امتحاناتي', 'document-add-bold'], ['/attendance', 'حضوري', 'checklist-minimalistic-bold'], ['/services', 'الخدمات', 'widget-5-bold']],
+  secretary:  [['/dashboard', 'الرئيسية', 'home-smile-bold-duotone'], ['/visitors', 'الاستقبال', 'users-group-rounded-bold'], ['/applications', 'الطلبات', 'clipboard-list-bold'], ['/services', 'الخدمات', 'widget-5-bold']],
   accountant: [['/dashboard', 'الرئيسية', 'home-smile-bold-duotone'], ['/finance', 'الماليات', 'wallet-money-bold'], ['/students', 'الطلبة', 'users-group-rounded-bold'], ['/services', 'الخدمات', 'widget-5-bold']],
   parent:     [['/dashboard', 'الرئيسية', 'home-smile-bold-duotone'], ['/behavior', 'السلوك', 'star-bold'], ['/notifications', 'الإشعارات', 'bell-bing-bold'], ['/services', 'الخدمات', 'widget-5-bold']]
 }

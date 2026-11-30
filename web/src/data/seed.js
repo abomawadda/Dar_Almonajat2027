@@ -75,7 +75,14 @@ export async function seedDemo(db, { history = false } = {}) {
   b.set('feePlans', 'F2', { name: 'تحفيظ + حضانة — شهري', amount: 450, period: 'monthly', active: true })
   const salaries = { T1: 4500, T2: 4000, T3: 3500 }
   base.teachers.forEach((x) => b.set('teachers', x.id, { ...strip(x), salary: salaries[x.id] || 3000 }))
-  Object.values(groups).forEach((g) => b.set('groups', g.id, strip(g)))
+  const timetable = {
+    G1: { days: ['السبت', 'الاثنين', 'الأربعاء'], from: '16:00', to: '18:00', room: 'القاعة 1' },
+    G2: { days: ['الأحد', 'الثلاثاء', 'الخميس'], from: '16:00', to: '18:00', room: 'القاعة 1' },
+    G3: { days: ['السبت', 'الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء'], from: '10:00', to: '11:30', room: 'القاعة 2' }
+  }
+  Object.values(groups).forEach((g) => b.set('groups', g.id, { ...strip(g), ...(timetable[g.id] ? { schedule: timetable[g.id] } : {}) }))
+  ;[['حفل تكريم حفظة القرآن', 'celebration', 12, '19:00', 'المسجد الكبير'], ['اجتماع أولياء الأمور الشهري', 'meeting', 5, '18:30', 'القاعة 1'], ['رحلة الأوائل', 'trip', 20, '08:00', 'حديقة الأزهر']]
+    .forEach(([title, type, days, time, place]) => b.add('events', { title, type, date: todayKey(new Date(t + days * 864e5)), time, place, audience: 'all', description: '', createdAt: ago(5) }))
   ;[
     ['P1', 'طارق الشناوي', '01000000001', ['S1', 'S6']],
     ['P2', 'عادل الزيات', '01000000002', ['S2']],

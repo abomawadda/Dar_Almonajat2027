@@ -49,7 +49,7 @@ describe('admissions', () => {
   })
 
   it('approve creates student, links group/teacher/parent, fee and notifications atomically', async () => {
-    const id = await admissions.submitApplication({ fullName: 'عمر خالد السبيعي', birthDate: '2015-06-01', guardianName: 'خالد', phone: '0559998877', email: 'k@x.com', juzCount: 3 })
+    const { id, trackCode } = await admissions.submitApplication({ fullName: 'عمر خالد السبيعي', birthDate: '2015-06-01', guardianName: 'خالد', phone: '0559998877', email: 'k@x.com', juzCount: 3 })
     const app = await db().get('applications', id)
     expect(app.status).toBe('pending')
     const before = (await db().get('groups', 'G1')).studentCount
@@ -63,7 +63,11 @@ describe('admissions', () => {
     expect((await db().get('groups', 'G1')).studentCount).toBe(before + 1)
     expect(await db().get('hifzProgress', res.studentId)).toBeTruthy()
     expect((await db().get('applications', id))).toMatchObject({ status: 'approved', decisionData: { studentId: res.studentId } })
-    expect(await db().list('payments', { where: [['studentId', '==', res.studentId]] })).toHaveLength(1)
+    const fees = await db().list('invoices', { where: [['studentId', '==', res.studentId]] })
+    expect(fees).toHaveLength(1)
+    expect(fees[0]).toMatchObject({ status: 'due', paid: 0 })
+    expect((await admissions.trackApplication(trackCode, '8877')).status).toBe('approved')
+    await expect(admissions.trackApplication(trackCode, '0000')).rejects.toThrow()
     const n = await db().list('notifications', { where: [['type', '==', 'admission']] })
     expect(n.map((x) => x.userId).sort()).toEqual([res.parentId, 'T1'].sort())
     expect(res.credentials).toMatchObject({ email: 'k@x.com', password: expect.stringMatching(/^Dar\d{6}$/) })
