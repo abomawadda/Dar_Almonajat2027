@@ -1,0 +1,31 @@
+project_id = "dar-almunajat"
+
+[db]
+major_version = 17
+
+[api]
+schemas = ["public"]
+max_rows = 1000
+
+# Accounts are useless without an invitation code, so sign-up itself needs no confirmation step.
+[auth]
+enabled = true
+site_url = "http://localhost:5173"
+enable_signup = true
+minimum_password_length = 8
+
+[auth.email]
+enable_signup = true
+enable_confirmations = false
+
+# Phone + password. Nothing is ever texted: the provider is named only because the
+# platform refuses to enable phone sign-in without one.
+[auth.sms]
+enable_signup = true
+enable_confirmations = false
+
+[auth.sms.twilio]
+enabled = true
+account_sid = "unused"
+message_service_sid = "unused"
+auth_token = "unused"
