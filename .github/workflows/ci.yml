@@ -3,66 +3,45 @@ on:
   push:
     branches: [main]
   pull_request:
+permissions:
+  contents: read
+defaults:
+  run:
+    working-directory: web
 jobs:
-  web:
+  database-and-units:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: web
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: npm
-          cache-dependency-path: web/package-lock.json
+        with: { node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json }
       - run: npm ci
+      - run: npm run typecheck
       - run: npm test
+  demo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json }
+      - run: npm ci && npm install --no-save playwright && npx playwright install --with-deps chromium
       - run: npm run build:demo
-  functions:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: functions
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: npm
-          cache-dependency-path: functions/package-lock.json
-      - run: npm ci
-      - run: npm test
-  rules:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: rules-tests
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 21
-      - run: npm install
-      - run: npx -y firebase-tools@13.29.1 emulators:exec --only firestore --project demo-dar "node --test"
-  e2e:
+      - run: npm run e2e
+  # The production build against a real local Supabase: auth, API, storage and cron included.
+  live:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: npm
-          cache-dependency-path: web/package-lock.json
-      - run: npm ci
-        working-directory: web
-      - run: npm run build:demo
-        working-directory: web
-      - run: npm install && npx playwright install --with-deps chromium
-        working-directory: e2e
-      - run: npm test
-        working-directory: e2e
+        with: { node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json }
+      - uses: supabase/setup-cli@v1
+        with: { version: latest }
+      - run: npm ci && npm install --no-save playwright && npx playwright install --with-deps chromium
+      - run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,realtime,postgres-meta
+        working-directory: .
+      - name: Build and run
+        run: |
+          eval "$(supabase status -o env --workdir .. | grep -E '^(API_URL|ANON_KEY|DB_URL)=')"
+          export VITE_SUPABASE_URL="$API_URL" VITE_SUPABASE_KEY="$ANON_KEY" LIVE_URL="$API_URL" LIVE_STORAGE=1
+          npm run build
+          LIVE_INVITE="$(psql "$DB_URL" -tAc "select app.first_admin_invite('مدير الدار')")" node --test e2e/live.test.mjs

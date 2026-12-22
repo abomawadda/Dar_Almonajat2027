@@ -7,3 +7,7 @@ web/.env.local
 *serviceAccount*.json
 *-firebase-adminsdk-*.json
 .firebase/
+supabase/.temp/
+supabase/.branches/
+.env
+.env.local
