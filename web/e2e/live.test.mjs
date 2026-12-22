@@ -51,7 +51,9 @@ test('a school from its first admin to a parent reading the day', { timeout: 120
   await visit(p, '/attendance'); await p.getByRole('button', { name: /عذر/ }).first().click()
   if (process.env.LIVE_STORAGE) await p.locator('dialog input[type=file]').setInputFiles('public/icon-192.png')
   const reason = p.locator('dialog select[name=reason]'); await reason.selectOption({ index: 1 }); await p.locator('dialog form button').first().click(); await p.locator('dialog').waitFor({ state: 'detached' })
-  if (process.env.LIVE_STORAGE) { await visit(a, '/attendance?tab=excuses'); await a.reload(); const [file] = await Promise.all([a.waitForEvent('popup'), a.getByRole('button', { name: 'المرفق' }).click()]); assert.match(file.url(), /attachments/) }
+  if (process.env.LIVE_STORAGE) { await visit(a, '/attendance?tab=excuses'); await a.reload(); const [file] = await Promise.all([a.waitForEvent('popup'), a.getByRole('button', { name: 'المرفق' }).click()]); 
+    await file.waitForURL(/\/attachments\//)                       // the tab opens blank, then receives the signed link
+    const got = await fetch(file.url()); assert.equal(got.status, 200); assert.match(got.headers.get('content-type'), /image\/png/) }
 
   // sign out and back in with the same details
   await visit(p, '/settings'); await p.getByRole('button', { name: 'تسجيل الخروج' }).click(); await p.waitForURL(/welcome|login/); await p.goto(`${site.url}/login`)

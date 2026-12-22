@@ -13,7 +13,7 @@
     "build:demo": "tsc --noEmit && vite build --mode demo --outDir dist-demo",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "e2e": "node --test e2e/screens.test.mjs e2e/journeys.test.mjs"
+    "e2e": "node --test --test-concurrency=1 e2e/screens.test.mjs e2e/journeys.test.mjs"
   },
   "dependencies": {
     "@fontsource-variable/alexandria": "^5.3.1",

@@ -21,7 +21,7 @@ export async function serve(dir) {
 /** Collects page errors so a test can fail on any of them. */
 export function watch(page) {
   const errors = []
-  page.setDefaultTimeout(12_000)
+  page.setDefaultTimeout(30_000)
   page.on('pageerror', (e) => errors.push(e.message))
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|ERR_INTERNET_DISCONNECTED/.test(m.text())) errors.push(m.text()) })
   return errors
@@ -30,8 +30,9 @@ export function watch(page) {
 export const visit = (page, path) => page.evaluate((x) => { history.pushState({}, '', x); dispatchEvent(new PopStateEvent('popstate', { state: {} })) }, path)
 export async function demoLogin(page, url, role) {
   if (url) await page.goto(`${url}/login`)
+  // the first sign-in waits for a whole database to start inside the page, which is CPU-bound
   await page.getByRole('button', { name: ROLES[role] }).first().click()
-  await page.getByRole('heading', { level: 1, name: /أهلًا/ }).waitFor()
+  await page.getByRole('heading', { level: 1, name: /أهلًا/ }).waitFor({ timeout: 60_000 })
 }
 export async function demoSwitch(page, role) {
   await visit(page, '/settings'); await page.getByRole('button', { name: 'تسجيل الخروج' }).click()

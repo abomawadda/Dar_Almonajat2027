@@ -22,7 +22,7 @@ async function check(page, at) {
   assert.equal(r.unnamed, 0, `${at}: controls without a name`)
 }
 
-describe('every screen, every role', { concurrency: 4 }, () => {
+describe('every screen, every role', { concurrency: 2 }, () => {
   for (const role of Object.keys(ROLES)) for (const [size, viewport] of [['desktop', { width: 1280, height: 860 }], ['phone', { width: 375, height: 800 }]])
     test(`${role} on ${size}`, async () => {
       const page = await browser.newPage({ viewport }), errors = watch(page)
